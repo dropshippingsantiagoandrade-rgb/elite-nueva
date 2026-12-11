@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cargando…</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="/js/config.js"></script>
+<script src="/js/rutas.js"></script>
+<script src="/js/layout-boleta.js"></script>
+<script src="/js/gs-compat.js"></script>
+<script>
+  (function () {
+    var c = window.ELITE_CONFIG || {};
+    if (!c.url || !c.anonKey) { document.write('<p style="padding:20px;font:16px sans-serif">Falta web/js/config.js (copia config.example.js y completa la URL y la clave pública).</p>'); return; }
+    var cliente = supabase.createClient(c.url, c.anonKey);
+    EliteGS.instalar(cliente, { urlFunciones: c.url + '/functions/v1', anonKey: c.anonKey, urlApp: EliteRutas.base() });
+  })();
+</script>
+<script src="/js/plantillas.js"></script>
+<script src="/js/paginas.js"></script>
+
+<script src="/tpl/dinamicas.js"></script>
+</head><body style="font-family:Arial,sans-serif;text-align:center;padding:48px 16px;color:#888">Cargando…
+<script>ElitePaginas.dinamicas();</script></body></html>

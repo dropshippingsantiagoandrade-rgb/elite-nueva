@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Elite Colombia</title>
+<script src="/js/rutas.js"></script></head>
+<body style="font-family:Arial,sans-serif;text-align:center;padding:48px 16px;color:#888">Cargando…
+<script>
+(function () {
+  var r = EliteRutas.resolver(location.pathname, location.search);
+  if (r.pagina === 'noEncontrada') {
+    document.body.innerHTML = '<div style="padding:48px 16px;font-family:Arial,sans-serif;text-align:center"><div style="font-size:60px">🔍</div><h1 style="color:#222">Página no encontrada</h1><p><a href="/" style="color:#b8942a">Ir al inicio</a></p></div>';
+    return;
+  }
+  fetch('/' + r.pagina + '.html').then(function (x) { if (!x.ok) throw new Error('No se pudo cargar la página.'); return x.text(); })
+    .then(function (html) { document.open(); document.write(html); document.close(); })
+    .catch(function (e) { document.body.innerHTML = '<p style="padding:40px">No se pudo cargar: ' + e.message + ' Intenta de nuevo.</p>'; });
+})();
+</script></body></html>
