@@ -3736,6 +3736,17 @@ if (_infoRes) {
           if (resServidor.cerrado && !isAdmin) { mostrarJuegoCerrado(); return; }
           var boletasOcupadas = resServidor.ocupadas || [];
           var locksActuales = resServidor.locks || {};
+          if (!isAdmin && resServidor.propias && Date.now() - (window._propiasRefresco || 0) > 15000) {
+            var _mias = {}, _dif = false;
+            resServidor.propias.forEach(function (n) { _mias[String(n)] = 1; });
+            for (var k = 0; k < datosCompletos.length; k++) { if (!_mias[String(datosCompletos[k][0])]) { _dif = true; break; } }
+            if (!_dif && resServidor.propias.length !== datosCompletos.length) _dif = true;
+            if (_dif) {
+              window._propiasRefresco = Date.now();
+              seleccionados = seleccionados.filter(function (n) { return _mias[String(n)]; }); actualizarContador();
+              cargarBoletas(true);
+            }
+          }
           
           var mapaServidor = {};
           boletasOcupadas.forEach(function(item) { mapaServidor[String(item.num)] = item; });
