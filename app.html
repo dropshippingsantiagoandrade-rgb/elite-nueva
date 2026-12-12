@@ -3363,10 +3363,12 @@ function getEstadoLabel(est, abono) {
         btn.innerText = numerico ? '123' : 'ABC';
         inp.blur(); setTimeout(function() { inp.focus(); }, 60);
     }
+    function sinTildes(t) { return String(t == null ? "" : t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim(); }
+    function sin57(t) { var d = String(t == null ? "" : t).replace(/\D/g, ""); return (d.length === 12 && d.indexOf("57") === 0) ? d.slice(2) : d; }
     function filtrarDebounce() { clearTimeout(searchTimeout); searchTimeout = setTimeout(filtrar, 420); }
     function filtrar() {
         var q = document.getElementById('buscador').value.trim();
-        var qLower  = q.toLowerCase();
+        var qLower  = q.toLowerCase(); var qNorm = sinTildes(q);
         var qDigits = q.replace(/\D/g, "");
         var qPadded = q.padStart(4, '0');
         if (q === "") {
@@ -3375,11 +3377,11 @@ function getEstadoLabel(est, abono) {
             datosFiltrados = datosCompletos.filter(function(d) {
                 var numStr = ("0000" + parseInt(d[0], 10)).slice(-4);
                 if (numStr.includes(qPadded) || numStr.includes(q) || String(d[0]).includes(q)) return true;
-                var nombre = String(d[3] || "").toLowerCase();
-                if (nombre && nombre.includes(qLower)) return true;
+                var nombre = sinTildes(d[3]);
+                if (nombre && qNorm && qNorm.split(" ").every(function (w) { return nombre.indexOf(w) >= 0; })) return true;
                 if (qDigits.length >= 3) {
-                    var tel = String(d[4] || "").replace(/\D/g, "");
-                    if (tel && tel.includes(qDigits)) return true;
+                    var tel = sin57(d[4]);
+                    if (tel && tel.includes(sin57(qDigits))) return true;
                 }
                 return false;
             });

@@ -34,10 +34,24 @@
     var inp = el('tl_num'), res = el('tl_res'), ocupado = false, modo = 'numero';
     el('tl_cerrar').onclick = cerrar;
     function msg(html, color) { res.innerHTML = '<div style="padding:10px 12px;border-radius:10px;background:' + (color || '#f4f4f4') + ';line-height:1.5;">' + html + '</div>'; }
-    function telVend(t) {
-      var d = String(t || '').replace(/\D/g, ''); if (!d) return '';
+    function caja(titulo, valor, color) {
+      return '<div style="padding:8px 10px;border-radius:10px;background:' + (color || '#fff') + ';border:1px solid #cfe3f7;"><div style="font-size:11px;font-weight:700;color:#5b7a99;text-transform:uppercase;letter-spacing:.4px;">' + titulo + '</div><div style="font-size:15px;font-weight:700;word-break:break-word;">' + valor + '</div></div>';
+    }
+    function contactoVend(t) {
+      var d = String(t || '').replace(/\D/g, ''); if (!d) return '<div style="font-weight:400;color:#888;font-size:13px;">Sin celular guardado</div>';
       var w = d.length === 10 ? '57' + d : d;
-      return '<br>Cel. vendedor: <a href="tel:+' + w + '" style="color:#1565c0;font-weight:700;">' + esc(t) + '</a> · <a href="https://wa.me/' + w + '" target="_blank" rel="noopener" style="color:#16a34a;font-weight:700;">WhatsApp</a>';
+      return '<div style="font-weight:600;margin-top:2px;"><a href="tel:+' + w + '" style="color:#1565c0;">' + esc(t) + '</a> · <a href="https://wa.me/' + w + '" target="_blank" rel="noopener" style="color:#16a34a;">WhatsApp</a></div>';
+    }
+    function tarjeta(x) {
+      var h = '<div style="padding:10px;margin-bottom:10px;border-radius:12px;background:#e3f2fd;display:grid;gap:6px;">';
+      h += caja('Boleta', esc(x.numero) + ' <span style="font-weight:600;color:#555;">· ' + esc(x.estado) + '</span>');
+      if (x.cliente) {
+        h += caja('Cliente', esc(x.cliente));
+        h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' + caja('Celular', esc(x.telefono || '—')) + caja('Ciudad', esc(x.ciudad || '—')) + '</div>';
+        h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' + caja('Abonado', pesos(x.abonado)) + caja('Saldo', pesos(x.saldo)) + '</div>';
+      }
+      h += caja('Vendedor' + (x.propia ? ' (tú)' : ''), esc(x.vendedor) + contactoVend(x.vendedorTel), '#fffbe6');
+      return h + '</div>';
     }
     function pesos(v) { return '$' + Number(v || 0).toLocaleString('es-CO'); }
     function modoPon(x) {
@@ -58,16 +72,15 @@
         ocupado = false;
         if (!r || !r.exito) { msg(esc((r && r.msg) || 'No se pudo consultar.'), '#ffebee'); return; }
         if (!r.existe) { msg(esc(r.msg), '#ffebee'); return; }
-        var cab = '<b>Boleta ' + esc(r.numero) + '</b> · ' + esc(r.estado) + '<br>Vendedor: <b>' + esc(r.vendedor) + '</b>' + (r.propia ? ' (tú)' : '') + telVend(r.vendedorTel);
+        var cab = tarjeta(r);
         if (r.libre) {
-          if (r.tomandola) { msg(cab + '<br>La está tomando <b>' + esc(r.tomandola) + '</b> en este momento.', '#fff3e0'); return; }
-          if (r.propia) { msg(cab + '<br>Está libre y ya es tuya.', '#e8f5e9'); return; }
-          msg(cab + '<br>Está <b>libre</b>.<br><button id="tl_tomar" style="margin-top:8px;width:100%;padding:10px;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:800;cursor:pointer;">Pasarla a mi lista</button>', '#e8f5e9');
+          if (r.tomandola) { res.innerHTML = cab + '<div style="padding:10px;border-radius:10px;background:#fff3e0;">La está tomando <b>' + esc(r.tomandola) + '</b> en este momento.</div>'; return; }
+          if (r.propia) { res.innerHTML = cab + '<div style="padding:10px;border-radius:10px;background:#e8f5e9;">Está libre y ya es tuya.</div>'; return; }
+          res.innerHTML = cab + '<button id="tl_tomar" style="width:100%;padding:10px;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:800;cursor:pointer;">Pasarla a mi lista</button>';
           el('tl_tomar').onclick = function () { tomar(n); };
           return;
         }
-        msg(cab + '<br>Cliente: <b>' + esc(r.cliente) + '</b>' + (r.telefono ? '<br>Celular: ' + esc(r.telefono) : '') + (r.ciudad ? '<br>Ciudad: ' + esc(r.ciudad) : '') +
-            '<br>Abonado: ' + pesos(r.abonado) + ' · Saldo: ' + pesos(r.saldo), '#e3f2fd');
+        res.innerHTML = cab;
       }).catch(function (e) { ocupado = false; msg(esc(e.message || 'Error'), '#ffebee'); });
     }
     function buscarTexto() {
@@ -79,11 +92,7 @@
         if (!r || !r.exito) { msg(esc((r && r.msg) || 'No se pudo consultar.'), '#ffebee'); return; }
         if (!r.resultados || !r.resultados.length) { msg(esc(r.msg || 'No encontré ninguna boleta con ese dato.'), '#fff3e0'); return; }
         var h = '<div style="font-size:12px;color:#666;margin-bottom:6px;">' + r.total + ' boleta' + (r.total === 1 ? '' : 's') + (r.total > r.resultados.length ? ' (se muestran las primeras ' + r.resultados.length + ')' : '') + '</div>';
-        r.resultados.forEach(function (x) {
-          h += '<div style="padding:10px 12px;margin-bottom:6px;border-radius:10px;background:#e3f2fd;line-height:1.45;"><b>Boleta ' + esc(x.numero) + '</b> · ' + esc(x.cliente) +
-               (x.telefono ? '<br>Celular: ' + esc(x.telefono) : '') + (x.ciudad ? ' · ' + esc(x.ciudad) : '') +
-               '<br>Vendedor: <b>' + esc(x.vendedor) + '</b>' + telVend(x.vendedorTel) + '<br>Abonado: ' + pesos(x.abonado) + ' · Saldo: ' + pesos(x.saldo) + '</div>';
-        });
+        r.resultados.forEach(function (x) { h += tarjeta(x); });
         res.innerHTML = h;
       }).catch(function (e) { ocupado = false; msg(esc(e.message || 'Error'), '#ffebee'); });
     }
