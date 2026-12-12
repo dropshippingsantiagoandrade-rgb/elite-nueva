@@ -33,18 +33,24 @@
     var esc = T()._escapar, cuerpo = global.document.body;
     cuerpo.removeAttribute('style');
     cuerpo.style.cssText = 'margin:0;font-family:Montserrat,Arial,sans-serif;background:#fafafa';
-    var aviso = d.msg ? '<div style="margin:14px 0 0;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:600;' +
-      (d.incorrecto || d.bloqueado ? 'background:#fdeeee;color:#c0392b' : 'background:#f3f3f3;color:#666') + '">' + esc(d.msg) + '</div>' : '';
+    var LOGO = 'https://res.cloudinary.com/ztjo7my4/image/upload/v1797028981/Rifas_elite-Borde_negro_3d.png';
+    cuerpo.style.cssText = 'margin:0;font-family:Montserrat,Arial,sans-serif;background:radial-gradient(ellipse at top,#2a2410 0%,#12121c 55%,#0a0a10 100%);color:#222';
+    var aviso = d.msg ? '<div style="margin:16px 0 0;padding:11px 13px;border-radius:12px;font-size:13px;font-weight:700;line-height:1.4;' +
+      (d.incorrecto || d.bloqueado ? 'background:#fdeeee;color:#c0392b;border:1px solid #f5c6c6' : 'background:#f6f4ea;color:#6b6140;border:1px solid #ece4c0') + '">' + esc(d.msg) + '</div>' : '';
     var form = d.sinTelefono ? '' :
-      '<form id="fTel" style="margin-top:20px"><label for="tel" style="display:block;font-size:13px;color:#666;margin-bottom:8px;font-weight:600">Celular con el que se registró tu boleta</label>' +
+      '<form id="fTel" style="margin-top:22px;text-align:left"><label for="tel" style="display:block;font-size:12px;color:#8a7a3a;margin-bottom:8px;font-weight:800;letter-spacing:.6px;text-transform:uppercase">Tu número de celular</label>' +
       '<input id="tel" type="tel" inputmode="numeric" autocomplete="off" placeholder="Ej: 3001234567" ' + (d.bloqueado ? 'disabled ' : '') +
-      'style="width:100%;box-sizing:border-box;padding:14px;border:2px solid #e3e3e3;border-radius:12px;font-size:18px;text-align:center;font-family:inherit;outline:none">' +
-      '<button type="submit" ' + (d.bloqueado ? 'disabled ' : '') + 'style="margin-top:12px;width:100%;padding:14px;border:0;border-radius:12px;background:#d4af37;color:#111;font-weight:900;font-size:15px;letter-spacing:.5px;cursor:pointer;font-family:inherit">VER MI BOLETA</button></form>';
-    cuerpo.innerHTML = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px"><div style="max-width:380px;width:100%;background:#fff;border-radius:20px;padding:28px 24px;box-shadow:0 10px 40px rgba(0,0,0,.08);text-align:center">' +
-      '<div style="font-size:44px">🎫</div><h1 style="margin:8px 0 2px;font-size:22px;font-weight:900;color:#222">Boleta N° ' + esc(d.numero) + '</h1>' +
-      '<div style="font-size:13px;color:#999;font-weight:700">' + esc(d.proyectoNombre || '') + '</div>' +
-      (d.sinTelefono ? '' : '<p style="font-size:14px;color:#777;margin:16px 0 0;line-height:1.5">Para proteger tus datos, escribe el número de celular con el que se registró esta boleta.</p>') +
-      aviso + form + '</div></div>';
+      'style="width:100%;box-sizing:border-box;padding:15px;border:2px solid #eadfae;border-radius:14px;font-size:20px;font-weight:700;letter-spacing:1px;text-align:center;font-family:inherit;outline:none;background:#fffdf5;color:#222">' +
+      '<button type="submit" ' + (d.bloqueado ? 'disabled ' : '') + 'style="margin-top:14px;width:100%;padding:16px;border:0;border-radius:14px;background:linear-gradient(135deg,#f3d36b,#d4af37 55%,#b8901f);color:#111;font-weight:900;font-size:15px;letter-spacing:1px;cursor:pointer;font-family:inherit;box-shadow:0 6px 18px rgba(212,175,55,.45)">VER MI BOLETA</button></form>';
+    cuerpo.innerHTML = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px"><div style="max-width:400px;width:100%">' +
+      '<div style="background:#fff;border-radius:24px;padding:28px 24px 26px;box-shadow:0 20px 60px rgba(0,0,0,.55);text-align:center;border-top:5px solid #d4af37">' +
+      '<img src="' + LOGO + '" alt="Rifas Elite Colombia" style="display:block;margin:0 auto 18px;height:92px;width:auto;max-width:100%">' +
+      '<div style="display:inline-block;padding:8px 22px;border:2px dashed #d4af37;border-radius:14px;background:#fffbea"><div style="font-size:11px;font-weight:800;letter-spacing:2px;color:#9a8230;text-transform:uppercase">Boleta</div>' +
+      '<div style="font-size:36px;font-weight:900;letter-spacing:3px;color:#1a1a1a;line-height:1.1">N° ' + esc(d.numero) + '</div></div>' +
+      '<div style="margin-top:12px;font-size:13px;color:#777;font-weight:800;letter-spacing:.8px;text-transform:uppercase">' + esc(d.proyectoNombre || '') + '</div>' +
+      (d.sinTelefono ? '' : '<p style="font-size:14px;color:#666;margin:16px 0 0;line-height:1.5">🔒 Para proteger tus datos, escribe el número de celular con el que se registró esta boleta.</p>') +
+      aviso + form + '</div>' +
+      '<div style="text-align:center;margin-top:18px;font-size:12px;color:#8d8a78">© Rifas Elite Colombia</div></div></div>';
     var f = global.document.getElementById('fTel');
     if (f) {
       var inp = global.document.getElementById('tel');
