@@ -78,8 +78,9 @@
     if (b) return;
     b = doc.createElement('button');
     b.id = 'btnTomarLibres';
-    b.textContent = '🔎 Boleta libre de otros';
-    b.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:9000;padding:11px 16px;border:0;border-radius:24px;background:#1565c0;color:#fff;font-weight:800;font-size:13px;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;';
+    b.textContent = '🔎';
+    b.title = 'Boleta libre de otros vendedores'; b.setAttribute('aria-label', 'Buscar boleta libre de otros vendedores');
+    b.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:9000;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:#1565c0;color:#fff;font-size:22px;line-height:48px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;opacity:.92;';
     b.onclick = abrir;
     doc.body.appendChild(b);
     acomodar();
