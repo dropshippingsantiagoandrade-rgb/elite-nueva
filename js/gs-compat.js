@@ -123,6 +123,8 @@
           p_fondo: d.fondo || null, p_fondo_ligero: d.fondoLigero || null, p_comision: d.comision });
       },
       buscarNumeroLibre: function (proyectoId, numero) { return rpc('buscar_numero_libre', { p_proyecto: proyectoId, p_numero: numero }); },
+      consultarBoleta: function (proyectoId, numero) { return rpc('consultar_boleta', { p_proyecto: proyectoId, p_numero: numero }); },
+      buscarCliente: function (proyectoId, texto) { return rpc('buscar_cliente', { p_proyecto: proyectoId, p_texto: texto }); },
       tomarBoletasLibres: function (proyectoId, numeros) { return rpc('tomar_boletas_libres', { p_proyecto: proyectoId, p_numeros: numeros }); },
       actualizarDatosCliente: function (proyectoId, numero, nombre, telefono, direccion) { return rpc('editar_datos_cliente', { p_proyecto: proyectoId, p_numero: parseInt(numero, 10), p_nombre: nombre, p_telefono: telefono, p_direccion: direccion }); },
       listarAvisos: function (soloPendientes, limite) { return rpc('listar_avisos', { p_solo_pendientes: !!soloPendientes, p_limite: limite || 200 }); },

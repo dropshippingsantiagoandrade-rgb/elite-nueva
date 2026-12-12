@@ -1,5 +1,5 @@
-/* «Boleta libre de otro vendedor»: solo para quien el admin autorizó (Usuarios y Accesos → «Puede ver y tomar boletas libres de otros vendedores»).
- * Botón flotante → se escribe un número → dice si está libre y de quién es → con un botón se pasa a la lista de quien lo pide (queda en la auditoría).
+/* Lupa («Buscar boletas»): solo para quien el admin autorizó (Usuarios y Accesos → «Puede ver y tomar boletas libres de otros vendedores»).
+ * Botón flotante → dos pestañas: por número (libre o no, de qué vendedor y de qué cliente) o por nombre/celular del cliente (sus boletas y vendedor). Con un número libre → dice si está libre y de quién es → con un botón se pasa a la lista de quien lo pide (queda en la auditoría).
  * Al pasarla no se muestra ninguna pantalla de confirmación: se cierra la ventana y se actualiza la lista sola.
  * El servidor revisa todo otra vez: solo pasan boletas libres y sin cliente, y nunca se duplica una boleta. */
 (function (global) {
@@ -21,31 +21,68 @@
     var m = doc.createElement('div');
     m.id = 'modalTomarLibres';
     m.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20000;display:flex;align-items:center;justify-content:center;padding:16px;';
-    m.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:420px;width:100%;padding:22px;">' +
-      '<h3 style="margin:0 0 4px;font-weight:800;font-size:18px;">🔎 Boleta libre de otro vendedor</h3>' +
-      '<div style="font-size:13px;color:#666;margin-bottom:12px;">Escribe el número. Si está libre, puedes pasarla a tu lista para venderla.</div>' +
-      '<div style="display:flex;gap:8px;"><input id="tl_num" inputmode="numeric" maxlength="5" placeholder="Ej: 1234" style="flex:1;padding:10px;border:1px solid #ccc;border-radius:10px;font-size:18px;letter-spacing:2px;">' +
+    var tabCss = 'flex:1;padding:9px;border:0;border-radius:10px;font-weight:800;cursor:pointer;';
+    m.innerHTML = '<div style="background:#fff;border-radius:16px;max-width:440px;width:100%;max-height:92vh;overflow:auto;padding:20px;">' +
+      '<h3 style="margin:0 0 10px;font-weight:800;font-size:18px;">🔎 Buscar boletas</h3>' +
+      '<div style="display:flex;gap:8px;margin-bottom:12px;"><button id="tl_t1" style="' + tabCss + '">Por número</button><button id="tl_t2" style="' + tabCss + '">Por nombre o teléfono</button></div>' +
+      '<div style="display:flex;gap:8px;"><input id="tl_num" style="flex:1;min-width:0;padding:10px;border:1px solid #ccc;border-radius:10px;font-size:18px;">' +
       '<button id="tl_buscar" style="padding:10px 16px;border:0;border-radius:10px;background:#222;color:#fff;font-weight:800;cursor:pointer;">Buscar</button></div>' +
-      '<div id="tl_res" style="margin-top:14px;font-size:14px;min-height:20px;"></div>' +
+      '<div id="tl_ayuda" style="font-size:12px;color:#777;margin-top:6px;"></div>' +
+      '<div id="tl_res" style="margin-top:12px;font-size:14px;min-height:20px;"></div>' +
       '<div style="text-align:right;margin-top:14px;"><button id="tl_cerrar" style="padding:9px 16px;border:0;border-radius:10px;background:#eee;font-weight:700;cursor:pointer;">Cerrar</button></div></div>';
     doc.body.appendChild(m);
-    var inp = el('tl_num'), res = el('tl_res'), ocupado = false;
+    var inp = el('tl_num'), res = el('tl_res'), ocupado = false, modo = 'numero';
     el('tl_cerrar').onclick = cerrar;
     function msg(html, color) { res.innerHTML = '<div style="padding:10px 12px;border-radius:10px;background:' + (color || '#f4f4f4') + ';line-height:1.5;">' + html + '</div>'; }
-    function buscar() {
+    function pesos(v) { return '$' + Number(v || 0).toLocaleString('es-CO'); }
+    function modoPon(x) {
+      modo = x; res.innerHTML = '';
+      el('tl_t1').style.background = x === 'numero' ? '#1565c0' : '#eee'; el('tl_t1').style.color = x === 'numero' ? '#fff' : '#333';
+      el('tl_t2').style.background = x === 'texto' ? '#1565c0' : '#eee'; el('tl_t2').style.color = x === 'texto' ? '#fff' : '#333';
+      if (x === 'numero') { inp.value = ''; inp.setAttribute('inputmode', 'numeric'); inp.setAttribute('maxlength', '5'); inp.placeholder = 'Ej: 1234'; inp.style.letterSpacing = '2px';
+        el('tl_ayuda').textContent = 'Dice si está libre, de qué vendedor es y a nombre de quién está.'; }
+      else { inp.value = ''; inp.setAttribute('inputmode', 'text'); inp.setAttribute('maxlength', '60'); inp.placeholder = 'Nombre o celular del cliente'; inp.style.letterSpacing = '0';
+        el('tl_ayuda').textContent = 'Escribe parte del nombre (mín. 3 letras) o el celular. Muestra sus boletas y con qué vendedor están.'; }
+      inp.focus();
+    }
+    function buscarNumero() {
       var n = parseInt((inp.value || '').replace(/\D/g, ''), 10);
       if (isNaN(n)) { msg('Escribe un número válido.', '#fff3e0'); return; }
       if (ocupado) return; ocupado = true; msg('Buscando…');
-      api('buscarNumeroLibre', proyecto(), n).then(function (r) {
+      api('consultarBoleta', proyecto(), n).then(function (r) {
         ocupado = false;
         if (!r || !r.exito) { msg(esc((r && r.msg) || 'No se pudo consultar.'), '#ffebee'); return; }
-        if (!r.disponible) { msg('<b>' + esc(r.numero) + '</b>: ' + esc(r.msg), '#ffebee'); return; }
-        if (r.propia) { msg('<b>' + esc(r.numero) + '</b> está libre y <b>ya es tuya</b>.', '#e8f5e9'); return; }
-        msg('<b>' + esc(r.numero) + '</b> está <b>libre</b> y es de <b>' + esc(r.dueno) + '</b>.<br>' +
-            '<button id="tl_tomar" style="margin-top:8px;width:100%;padding:10px;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:800;cursor:pointer;">Pasarla a mi lista</button>', '#e8f5e9');
-        el('tl_tomar').onclick = function () { tomar(n); };
+        if (!r.existe) { msg(esc(r.msg), '#ffebee'); return; }
+        var cab = '<b>Boleta ' + esc(r.numero) + '</b> · ' + esc(r.estado) + '<br>Vendedor: <b>' + esc(r.vendedor) + '</b>' + (r.propia ? ' (tú)' : '');
+        if (r.libre) {
+          if (r.tomandola) { msg(cab + '<br>La está tomando <b>' + esc(r.tomandola) + '</b> en este momento.', '#fff3e0'); return; }
+          if (r.propia) { msg(cab + '<br>Está libre y ya es tuya.', '#e8f5e9'); return; }
+          msg(cab + '<br>Está <b>libre</b>.<br><button id="tl_tomar" style="margin-top:8px;width:100%;padding:10px;border:0;border-radius:10px;background:#16a34a;color:#fff;font-weight:800;cursor:pointer;">Pasarla a mi lista</button>', '#e8f5e9');
+          el('tl_tomar').onclick = function () { tomar(n); };
+          return;
+        }
+        msg(cab + '<br>Cliente: <b>' + esc(r.cliente) + '</b>' + (r.telefono ? '<br>Celular: ' + esc(r.telefono) : '') + (r.ciudad ? '<br>Ciudad: ' + esc(r.ciudad) : '') +
+            '<br>Abonado: ' + pesos(r.abonado) + ' · Saldo: ' + pesos(r.saldo), '#e3f2fd');
       }).catch(function (e) { ocupado = false; msg(esc(e.message || 'Error'), '#ffebee'); });
     }
+    function buscarTexto() {
+      var t = (inp.value || '').trim();
+      if (t.length < 3) { msg('Escribe al menos 3 letras del nombre o el celular.', '#fff3e0'); return; }
+      if (ocupado) return; ocupado = true; msg('Buscando…');
+      api('buscarCliente', proyecto(), t).then(function (r) {
+        ocupado = false;
+        if (!r || !r.exito) { msg(esc((r && r.msg) || 'No se pudo consultar.'), '#ffebee'); return; }
+        if (!r.resultados || !r.resultados.length) { msg(esc(r.msg || 'No encontré ninguna boleta con ese dato.'), '#fff3e0'); return; }
+        var h = '<div style="font-size:12px;color:#666;margin-bottom:6px;">' + r.total + ' boleta' + (r.total === 1 ? '' : 's') + (r.total > r.resultados.length ? ' (se muestran las primeras ' + r.resultados.length + ')' : '') + '</div>';
+        r.resultados.forEach(function (x) {
+          h += '<div style="padding:10px 12px;margin-bottom:6px;border-radius:10px;background:#e3f2fd;line-height:1.45;"><b>Boleta ' + esc(x.numero) + '</b> · ' + esc(x.cliente) +
+               (x.telefono ? '<br>Celular: ' + esc(x.telefono) : '') + (x.ciudad ? ' · ' + esc(x.ciudad) : '') +
+               '<br>Vendedor: <b>' + esc(x.vendedor) + '</b><br>Abonado: ' + pesos(x.abonado) + ' · Saldo: ' + pesos(x.saldo) + '</div>';
+        });
+        res.innerHTML = h;
+      }).catch(function (e) { ocupado = false; msg(esc(e.message || 'Error'), '#ffebee'); });
+    }
+    function buscar() { if (modo === 'numero') buscarNumero(); else buscarTexto(); }
     function tomar(n) {
       if (ocupado) return; ocupado = true; msg('Pasándola a tu lista…');
       api('tomarBoletasLibres', proyecto(), [n]).then(function (r) {
@@ -66,7 +103,9 @@
     }
     el('tl_buscar').onclick = buscar;
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter') buscar(); });
-    setTimeout(function () { inp.focus(); }, 50);
+    el('tl_t1').onclick = function () { modoPon('numero'); };
+    el('tl_t2').onclick = function () { modoPon('texto'); };
+    modoPon('numero');
   }
 
   // Botón flotante, solo para quien tiene el permiso (los administradores ya traspasan desde su panel).
@@ -79,7 +118,7 @@
     b = doc.createElement('button');
     b.id = 'btnTomarLibres';
     b.textContent = '🔎';
-    b.title = 'Boleta libre de otros vendedores'; b.setAttribute('aria-label', 'Buscar boleta libre de otros vendedores');
+    b.title = 'Buscar boletas'; b.setAttribute('aria-label', 'Buscar boletas por número, nombre o teléfono');
     b.style.cssText = 'position:fixed;left:14px;bottom:14px;z-index:9000;width:48px;height:48px;padding:0;border:0;border-radius:50%;background:#1565c0;color:#fff;font-size:22px;line-height:48px;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.3);cursor:pointer;opacity:.92;';
     b.onclick = abrir;
     doc.body.appendChild(b);
