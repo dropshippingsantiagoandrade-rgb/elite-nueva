@@ -123,6 +123,10 @@
           p_fondo: d.fondo || null, p_fondo_ligero: d.fondoLigero || null, p_comision: d.comision });
       },
       buscarNumeroLibre: function (proyectoId, numero) { return rpc('buscar_numero_libre', { p_proyecto: proyectoId, p_numero: numero }); },
+      crearPago: function (proyectoId, numeros, valor, comprobante) { return rpc('crear_pago', { p_proyecto: proyectoId, p_numeros: numeros, p_valor: valor, p_comprobante: comprobante || null }); },
+      listarPagos: function (proyectoId, estado, limite) { return rpc('listar_pagos', { p_proyecto: proyectoId, p_estado: estado || null, p_limite: limite || 100 }); },
+      resolverPago: function (id, accion, transferenciaId, nota) { return rpc('resolver_pago', { p_id: id, p_accion: accion, p_transferencia_id: transferenciaId || null, p_nota: nota || null }); },
+      pagosDeMisBoletas: function (proyectoId) { return rpc('pagos_de_mis_boletas', { p_proyecto: proyectoId }); },
       consultarBoleta: function (proyectoId, numero) { return rpc('consultar_boleta', { p_proyecto: proyectoId, p_numero: numero }); },
       buscarCliente: function (proyectoId, texto) { return rpc('buscar_cliente', { p_proyecto: proyectoId, p_texto: texto }); },
       tomarBoletasLibres: function (proyectoId, numeros) { return rpc('tomar_boletas_libres', { p_proyecto: proyectoId, p_numeros: numeros }); },

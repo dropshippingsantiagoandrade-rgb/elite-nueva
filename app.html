@@ -895,6 +895,7 @@ div[id^="ddModal"] button.cargando { opacity: .8; }
           <div class="dash-card" onclick="window.top.location.href = obtenerUrlBase()">
               <div class="material-icons dash-icon">home</div><div class="dash-title">Página Principal</div>
           </div>
+          <div class="dash-card" onclick="ElitePagos.abrir()"><div class="material-icons dash-icon">payments</div><div class="dash-title">Pagos</div></div>
           <div class="dash-card" onclick="EliteAvisos.abrir()" style="position:relative;">
               <div class="material-icons dash-icon">notifications</div><div class="dash-title">Avisos</div>
               <span id="avisosGlobo" style="display:none;position:absolute;top:8px;right:10px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#e53935;color:#fff;font-weight:900;font-size:12px;align-items:center;justify-content:center;">0</span>
@@ -1421,6 +1422,9 @@ div[id^="ddModal"] button.cargando { opacity: .8; }
               </button>
               <button id="btnVolverPanel" class="btn-tool" style="display:none;" onclick="mostrarAppAdmin()"><span class="material-icons">dashboard</span> Panel</button>
               
+              <button class="btn-tool" onclick="ElitePagos.abrir()" title="Pagos">
+                  <span class="material-icons" style="font-size: 18px;">payments</span> <span style="text-decoration: underline;">Pagos</span> <span id="pagosGlobo" style="display:none;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e53935;color:#fff;font-weight:900;font-size:11px;align-items:center;justify-content:center;">0</span>
+              </button>
               <button class="btn-tool" onclick="abrirModuloMisClientes()" title="Ver Mis Clientes">
                   <span class="material-icons" style="font-size: 18px;">people</span> <span style="text-decoration: underline;">Cobros</span>
               </button>
@@ -2040,6 +2044,7 @@ div[id^="ddModal"] button.cargando { opacity: .8; }
           <label class="checkbox-container" style="margin:6px 0 10px;"><input type="checkbox" id="uCompro"><span style="font-weight:700;">Puede registrar código de transferencia e ID de anuncio</span></label>
           <label class="checkbox-container" style="margin:6px 0 10px;"><input type="checkbox" id="uTomar"><span style="font-weight:700;">Puede ver y tomar boletas libres de otros vendedores</span></label>
           <label class="checkbox-container" style="margin:6px 0 10px;"><input type="checkbox" id="uEditar"><span style="font-weight:700;">Puede modificar nombre, teléfono y ciudad del cliente (no los abonos). Cada cambio queda en Avisos.</span></label>
+          <label class="checkbox-container" style="margin:6px 0 10px;"><input type="checkbox" id="uPagos"><span style="font-weight:700;">Puede ver y aprobar pagos recibidos (transferencias)</span></label>
           <div id="uAvisoAdmin" style="display:none;font-size:11px;color:#e65100;font-weight:700;margin-bottom:6px;">Los administradores ven todos los proyectos.</div>
         </div>
         <div class="modal-footer border-0 pt-0"><button class="btn btn-primary w-100 py-3 fs-6" id="uBtnGuardar" onclick="guardarUsuario()">GUARDAR</button></div>
@@ -6094,7 +6099,7 @@ function pintarCheckProyectosUsuario(seleccion) {
 function uActualizarRol() {
   var esAdm = document.getElementById('uRol').value === 'Admin';
   document.getElementById('uAvisoAdmin').style.display = esAdm ? 'block' : 'none';
-  var cb = document.getElementById('uCompro'); if (esAdm) cb.checked = true; cb.disabled = esAdm; var cb2 = document.getElementById('uTomar'); if (cb2) { if (esAdm) cb2.checked = true; cb2.disabled = esAdm; } var cb3 = document.getElementById('uEditar'); if (cb3) { if (esAdm) cb3.checked = true; cb3.disabled = esAdm; }
+  var cb = document.getElementById('uCompro'); if (esAdm) cb.checked = true; cb.disabled = esAdm; var cb2 = document.getElementById('uTomar'); if (cb2) { if (esAdm) cb2.checked = true; cb2.disabled = esAdm; } var cb3 = document.getElementById('uEditar'); if (cb3) { if (esAdm) cb3.checked = true; cb3.disabled = esAdm; } var cb4 = document.getElementById('uPagos'); if (cb4) { if (esAdm) cb4.checked = true; cb4.disabled = esAdm; }
   document.getElementById('uProyectos').style.opacity = esAdm ? '.45' : '1';
 }
 
@@ -6105,7 +6110,7 @@ function nuevoUsuario() {
   document.getElementById('uNombre').value = ''; document.getElementById('uTel').value = ''; document.getElementById('uClave').value = '';
   document.getElementById('uClaveAyuda').innerText = 'Mínimo 4 caracteres.';
   document.getElementById('uRol').value = 'Vendedor';
-  pintarCheckProyectosUsuario([]); document.getElementById('uCompro').checked = false; document.getElementById('uTomar').checked = false; document.getElementById('uEditar').checked = false; uActualizarRol();
+  pintarCheckProyectosUsuario([]); document.getElementById('uCompro').checked = false; document.getElementById('uTomar').checked = false; document.getElementById('uEditar').checked = false; document.getElementById('uPagos').checked = false; uActualizarRol();
   bootstrap.Modal.getOrCreateInstance(document.getElementById('modalUsuario')).show();
 }
 
@@ -6117,7 +6122,7 @@ function editarUsuario(idx) {
   document.getElementById('uNombre').value = u.nombre; document.getElementById('uTel').value = u.telefono; document.getElementById('uClave').value = '';
   document.getElementById('uClaveAyuda').innerText = 'Déjala vacía para no cambiar la clave actual.';
   document.getElementById('uRol').value = u.esAdmin ? 'Admin' : 'Vendedor';
-  pintarCheckProyectosUsuario(u.proyectos); document.getElementById('uCompro').checked = !!u.usaComprobantes; document.getElementById('uTomar').checked = !!u.puedeTomarLibres; document.getElementById('uEditar').checked = !!u.puedeEditarClientes; uActualizarRol();
+  pintarCheckProyectosUsuario(u.proyectos); document.getElementById('uCompro').checked = !!u.usaComprobantes; document.getElementById('uTomar').checked = !!u.puedeTomarLibres; document.getElementById('uEditar').checked = !!u.puedeEditarClientes; document.getElementById('uPagos').checked = !!u.puedeVerPagos; uActualizarRol();
   bootstrap.Modal.getOrCreateInstance(document.getElementById('modalUsuario')).show();
 }
 
@@ -6126,7 +6131,7 @@ function guardarUsuario() {
   document.querySelectorAll('.chk-proy-usuario:checked').forEach(function(c) { proys.push(c.value); });
   var datos = { nuevo: usuarioEditandoNuevo, cedula: document.getElementById('uCedula').value.trim(), nombre: document.getElementById('uNombre').value.trim(),
                 telefono: document.getElementById('uTel').value.trim(), clave: document.getElementById('uClave').value.trim(),
-                rol: document.getElementById('uRol').value, proyectos: proys, usaComprobantes: document.getElementById('uCompro').checked, puedeTomarLibres: document.getElementById('uTomar').checked, puedeEditarClientes: document.getElementById('uEditar').checked };
+                rol: document.getElementById('uRol').value, proyectos: proys, usaComprobantes: document.getElementById('uCompro').checked, puedeTomarLibres: document.getElementById('uTomar').checked, puedeEditarClientes: document.getElementById('uEditar').checked, puedeVerPagos: document.getElementById('uPagos').checked };
   if (!datos.cedula || !datos.nombre) return mostrarAlerta('Cédula y nombre son obligatorios.', false);
   var btn = document.getElementById('uBtnGuardar'); btn.disabled = true; btn.innerText = 'GUARDANDO...';
   GS()
@@ -7426,7 +7431,7 @@ function entrarApp(res) {
   localStorage.setItem(SESSION_NAME_KEY, nombreUsuario);
   validarPermisosAdmin();
   tieneDDAccess = res.tieneAccesoDD || false;
-  if (res.usaComprobantes) document.body.classList.add('compro'); else document.body.classList.remove('compro'); if (window.EliteTomarLibres) EliteTomarLibres.sesion(res); window.puedeEditarClientes = !!(res.puedeEditarClientes && !res.isAdmin);
+  if (res.usaComprobantes) document.body.classList.add('compro'); else document.body.classList.remove('compro'); if (window.EliteTomarLibres) EliteTomarLibres.sesion(res); window.puedeEditarClientes = !!(res.puedeEditarClientes && !res.isAdmin); if (window.ElitePagos) ElitePagos.sesion(res);
   if (res.cerrado) { mostrarJuegoCerrado(); return; }
   if (isAdmin) mostrarAppAdmin(res.resumenGlobal);
   else mostrarAppVendedor(res.boletas);
@@ -7462,5 +7467,6 @@ function entrarApp(res) {
 <script src="/js/control-financiero-ui.js"></script>
 <script src="/js/tomar-libres-ui.js"></script>
 <script src="/js/avisos-ui.js"></script>
+<script src="/js/pagos-ui.js"></script>
 </body>
 </html>
