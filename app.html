@@ -13,10 +13,10 @@
 <meta name="apple-mobile-web-app-title" content="Rifas Elite">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="/js/config.js?v=202612170213"></script>
-<script src="/js/rutas.js?v=202612170213"></script>
-<script src="/js/layout-boleta.js?v=202612170213"></script>
-<script src="/js/gs-compat.js?v=202612170213"></script>
+<script src="/js/config.js?v=202612171043"></script>
+<script src="/js/rutas.js?v=202612171043"></script>
+<script src="/js/layout-boleta.js?v=202612171043"></script>
+<script src="/js/gs-compat.js?v=202612171043"></script>
 <script>
   (function () {
     var c = window.ELITE_CONFIG || {};
@@ -1167,6 +1167,19 @@ div[id^="ddModal"] button.cargando { opacity: .8; }
 
     <!-- LISTA DE GASTOS -->
     <div style="font-size:12px;font-weight:800;color:var(--muted);margin-bottom:10px;letter-spacing:0.8px;">GASTOS REGISTRADOS</div>
+
+<div style="display:flex;align-items:center;gap:8px;margin:0 0 10px;">
+      <span style="font-size:12px;font-weight:800;color:var(--muted);">ORDENAR:</span>
+      <select id="cf-orden-gastos" onchange="if (window.cfUltimaRes) renderizarDatosCF(window.cfUltimaRes)" style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid #ddd;font-weight:700;font-size:13px;background:#fff;">
+        <option value="reg">Más recientes registrados primero</option>
+        <option value="fecha_asc">Fecha: de la primera a la última</option>
+        <option value="fecha_desc">Fecha: de la última a la primera</option>
+        <option value="az">Nombre: A → Z</option>
+        <option value="za">Nombre: Z → A</option>
+        <option value="valor_desc">Valor: de mayor a menor</option>
+        <option value="valor_asc">Valor: de menor a mayor</option>
+      </select>
+    </div>
     <div id="cf-lista-gastos">
       <div style="text-align:center;color:#888;padding:30px;">Sin gastos registrados</div>
     </div>
@@ -6829,6 +6842,7 @@ function renderizarDatosCF(res) {
 
   // Lista de gastos
   cfGastosCache = res.gastos || [];
+  window.cfUltimaRes = res;
   renderizarResumenPagosCF(res.gastos || []);
   var lista = document.getElementById('cf-lista-gastos');
   if (!res.gastos || res.gastos.length === 0) {
@@ -6836,7 +6850,7 @@ function renderizarDatosCF(res) {
     return;
   }
   
-  lista.innerHTML = res.gastos.map(function(g, idx) {
+  lista.innerHTML = cfOrdenIdx(res.gastos).map(function(idx) { var g = res.gastos[idx];
     var cuentaColor = {Nequi:'#be185d', Bancolombia:'#a16207', DaviPlata:'#1d4ed8', Efectivo:'#15803d'}[g.cuenta] || '#aaa';
     var tiene4x1000 = g.cuatroXMil > 0;
     return '<div class="cf-gasto-item">' +
@@ -6860,6 +6874,19 @@ function renderizarDatosCF(res) {
 }
 
 var cfGastosCache = [], cfGastoEditando = null;
+function cfOrdenIdx(gs) {
+  var idx = gs.map(function (_, i) { return i; });
+  var sel = document.getElementById('cf-orden-gastos'), m = sel ? sel.value : 'reg';
+  var cmpTxt = function (a, b) { return String(gs[a].concepto || '').localeCompare(String(gs[b].concepto || ''), 'es', { sensitivity: 'base' }); };
+  var f = function (i) { return String(gs[i].fechaISO || ''); };
+  if (m === 'fecha_asc') idx.sort(function (a, b) { return f(a) < f(b) ? -1 : f(a) > f(b) ? 1 : a - b; });
+  else if (m === 'fecha_desc') idx.sort(function (a, b) { return f(a) < f(b) ? 1 : f(a) > f(b) ? -1 : a - b; });
+  else if (m === 'az') idx.sort(function (a, b) { return cmpTxt(a, b) || a - b; });
+  else if (m === 'za') idx.sort(function (a, b) { return cmpTxt(b, a) || a - b; });
+  else if (m === 'valor_desc') idx.sort(function (a, b) { return (gs[b].valorTotal || 0) - (gs[a].valorTotal || 0) || a - b; });
+  else if (m === 'valor_asc') idx.sort(function (a, b) { return (gs[a].valorTotal || 0) - (gs[b].valorTotal || 0) || a - b; });
+  return idx;
+}
 
 // Resumen de lo que pagó cada socio (incluye el 4x1000), desglosado por cuenta.
 function renderizarResumenPagosCF(gastos) {
@@ -7469,12 +7496,12 @@ function entrarApp(res) {
     <button onclick="document.getElementById('modalImagen45').style.display='none'" style="width:100%;padding:11px;background:#f5f5f5;color:#aaa;border:none;border-radius:10px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">Cerrar</button>
   </div>
 </div>
-<script src="/js/proyecto-actual-ui.js?v=202612170213"></script>
-<script src="/js/proyectos-admin-ui.js?v=202612170213"></script>
-<script src="/js/proyecto-layout-ui.js?v=202612170213"></script>
-<script src="/js/control-financiero-ui.js?v=202612170213"></script>
-<script src="/js/tomar-libres-ui.js?v=202612170213"></script>
-<script src="/js/avisos-ui.js?v=202612170213"></script>
-<script src="/js/pagos-ui.js?v=202612170213"></script>
+<script src="/js/proyecto-actual-ui.js?v=202612171043"></script>
+<script src="/js/proyectos-admin-ui.js?v=202612171043"></script>
+<script src="/js/proyecto-layout-ui.js?v=202612171043"></script>
+<script src="/js/control-financiero-ui.js?v=202612171043"></script>
+<script src="/js/tomar-libres-ui.js?v=202612171043"></script>
+<script src="/js/avisos-ui.js?v=202612171043"></script>
+<script src="/js/pagos-ui.js?v=202612171043"></script>
 </body>
 </html>
