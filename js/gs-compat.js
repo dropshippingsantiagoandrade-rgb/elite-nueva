@@ -101,7 +101,7 @@
       obtenerEstadoModoGlobal: function (proyectoId) {
         return sesion().then(function (s) {
           var p = (s.proyectos || []).filter(function (x) { return x.id === proyectoId; })[0];
-          return { exito: true, activo: !!(p && p.modoGlobal) };
+          return !!(p && p.modoGlobal);   // la pantalla espera true/false (un objeto siempre contaba como «activado»)
         });
       },
 
