@@ -13,10 +13,10 @@
 <meta name="apple-mobile-web-app-title" content="Rifas Elite">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="/js/config.js?v=202612171043"></script>
-<script src="/js/rutas.js?v=202612171043"></script>
-<script src="/js/layout-boleta.js?v=202612171043"></script>
-<script src="/js/gs-compat.js?v=202612171043"></script>
+<script src="/js/config.js?v=202612172116"></script>
+<script src="/js/rutas.js?v=202612172116"></script>
+<script src="/js/layout-boleta.js?v=202612172116"></script>
+<script src="/js/gs-compat.js?v=202612172116"></script>
 <script>
   (function () {
     var c = window.ELITE_CONFIG || {};
@@ -1536,6 +1536,13 @@ div[id^="ddModal"] button.cargando { opacity: .8; }
             <input type="hidden" id="editVendedorName" value="">
             <button id="btnCopiarDirecto" class="btn w-100 mb-4 fw-bold" style="background: #fdfdfd; border: 2px solid var(--acc2); color: var(--acc); border-radius: 10px;" onclick="copiarLinkDirecto()">COPIAR LINK DE BOLETA</button>
             <button id="btnLiberarDesdeModal" class="btn w-100 mb-2 fw-bold" style="display:none; background:#ffebee; border:2px solid #ffcdd2; color:#c62828; border-radius:10px;" onclick="liberarBoletaDesdeModal()">🔓 LIBERAR BOLETA</button>
+            <button id="btnTrasladarEditar" class="btn w-100 mb-2 fw-bold" style="display:none; background:#e3f2fd; border:2px solid #90caf9; color:#1565c0; border-radius:10px;" onclick="toggleTrasladarEditar()">↗️ PASAR A OTRO VENDEDOR</button>
+            <div id="boxTrasladarEditar" style="display:none; margin-bottom:14px; background:#f0f7ff; border:1.5px solid #90caf9; border-radius:10px; padding:12px;">
+              <label class="input-label-premium">Vendedor que recibirá la boleta</label>
+              <select id="selectVendedorEditar" class="form-control mb-2"></select>
+              <button type="button" class="btn-soft w-100" onclick="trasladarBoletaGuardada()"><span class="material-icons" style="font-size:18px;">swap_horiz</span> TRASLADAR</button>
+              <div style="font-size:10px;color:#9aa0aa;text-align:center;margin-top:6px;">Cambia solo el vendedor. El cliente y los abonos se conservan.</div>
+            </div>
             <label class="input-label-premium">Datos del Cliente</label>
             <input type="text" id="editNom" class="form-control mb-3" placeholder="Nombre completo" autocomplete="off">
             <input type="tel" inputmode="numeric" id="editTel" class="form-control mb-3" placeholder="Celular" autocomplete="off">
@@ -3658,6 +3665,7 @@ if (_infoRes) {
 }
         var btnLiberar = document.getElementById('btnLiberarDesdeModal');
         if (btnLiberar) btnLiberar.style.display = (totalAbono === 0) ? 'block' : 'none';
+        var _bt = document.getElementById('btnTrasladarEditar'); if (_bt) { _bt.style.display = isAdmin ? 'block' : 'none'; _bt.innerText = '↗️ PASAR A OTRO VENDEDOR'; document.getElementById('boxTrasladarEditar').style.display = 'none'; }
 
         var _btnGuardar = document.querySelector('#modalEditar .btn-primary');
         if (!isAdmin) {
@@ -5487,6 +5495,44 @@ function copiarLinkDirecto() {
         mostrarAlerta("No se pudo copiar. URL: " + urlBoleta, false);
     }
     document.body.removeChild(tmp);
+}
+function toggleTrasladarEditar() {
+    var box = document.getElementById('boxTrasladarEditar'), btn = document.getElementById('btnTrasladarEditar');
+    if (box.style.display !== 'none') { box.style.display = 'none'; btn.innerText = '↗️ PASAR A OTRO VENDEDOR'; return; }
+    var poblar = function(vs) {
+        var sel = document.getElementById('selectVendedorEditar');
+        sel.innerHTML = '<option value="">-- Elige el vendedor --</option>';
+        vs.forEach(function(v) { sel.innerHTML += '<option value="' + v.cedula + '">' + escapeHtml(v.nombre) + '</option>'; });
+        box.style.display = 'block'; btn.innerText = '✕ Cancelar';
+    };
+    if (listaVendedoresGlobal && listaVendedoresGlobal.length > 0) return poblar(listaVendedoresGlobal);
+    mostrarCarga('Cargando vendedores...');
+    GS().withSuccessHandler(function(vs) { ocultarCarga(); listaVendedoresGlobal = vs; poblar(vs); })
+        .withFailureHandler(function(e) { ocultarCarga(); mostrarAlerta('Error: ' + e.message, false); })
+        .obtenerListaVendedoresAdmin(vendedorActual);
+}
+function trasladarBoletaGuardada() {
+    var num = document.getElementById('editNum').innerText;
+    var ced = document.getElementById('selectVendedorEditar').value;
+    if (!ced) return mostrarAlerta('Elige el vendedor que recibirá la boleta.', false);
+    var v = listaVendedoresGlobal.find(function(x) { return x.cedula === ced; });
+    var nombreV = v ? v.nombre : ced;
+    pedirConfirmacion('¿Pasar la boleta #' + num + '?',
+        'Pasará a <b>' + escapeHtml(nombreV) + '</b>. El cliente y los abonos se conservan; solo cambia el vendedor.',
+        function() {
+            mostrarCarga('Trasladando...');
+            GS().withFailureHandler(function(e) { ocultarCarga(); mostrarAlerta('Error: ' + e.message, false); })
+                .withSuccessHandler(function(res) {
+                    ocultarCarga();
+                    if (!res || !res.exito) return mostrarAlerta((res && res.mensaje) || 'No se pudo trasladar.', false);
+                    for (var i = 0; i < datosCompletos.length; i++) {
+                        if (parseInt(String(datosCompletos[i][0]), 10) === parseInt(num, 10)) { datosCompletos[i][2] = nombreV; break; }
+                    }
+                    cerrarModal('modalEditar');
+                    mostrarAlerta('Boleta #' + num + ' pasada a <b>' + escapeHtml(nombreV) + '</b>.', true);
+                })
+                .trasladarBoletaVendida(num, ced, vendedorActual);
+        }, '#1565c0');
 }
 function liberarBoletaDesdeModal() {
     var num = document.getElementById('editNum').innerText;
@@ -7496,12 +7542,12 @@ function entrarApp(res) {
     <button onclick="document.getElementById('modalImagen45').style.display='none'" style="width:100%;padding:11px;background:#f5f5f5;color:#aaa;border:none;border-radius:10px;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">Cerrar</button>
   </div>
 </div>
-<script src="/js/proyecto-actual-ui.js?v=202612171043"></script>
-<script src="/js/proyectos-admin-ui.js?v=202612171043"></script>
-<script src="/js/proyecto-layout-ui.js?v=202612171043"></script>
-<script src="/js/control-financiero-ui.js?v=202612171043"></script>
-<script src="/js/tomar-libres-ui.js?v=202612171043"></script>
-<script src="/js/avisos-ui.js?v=202612171043"></script>
-<script src="/js/pagos-ui.js?v=202612171043"></script>
+<script src="/js/proyecto-actual-ui.js?v=202612172116"></script>
+<script src="/js/proyectos-admin-ui.js?v=202612172116"></script>
+<script src="/js/proyecto-layout-ui.js?v=202612172116"></script>
+<script src="/js/control-financiero-ui.js?v=202612172116"></script>
+<script src="/js/tomar-libres-ui.js?v=202612172116"></script>
+<script src="/js/avisos-ui.js?v=202612172116"></script>
+<script src="/js/pagos-ui.js?v=202612172116"></script>
 </body>
 </html>

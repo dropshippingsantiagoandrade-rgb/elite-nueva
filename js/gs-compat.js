@@ -284,6 +284,9 @@
       trasladarBoletasManual: function (proyectoId, numerosStr, cedulaDestino) {
         return rpc('trasladar_boletas', { p_proyecto: proyectoId, p_numeros: nums(numerosStr), p_destino: ced(cedulaDestino) }).then(conMensajeTraslado);
       },
+      trasladarBoletaVendida: function (proyectoId, numero, cedulaDestino) {
+        return rpc('trasladar_boleta_vendida', { p_proyecto: proyectoId, p_numero: parseInt(numero, 10), p_destino: ced(cedulaDestino) });
+      },
       desasignarNumeros: function (proyectoId, cedulaVendedor, cantidad) {
         return rpc('desasignar_numeros', { p_proyecto: proyectoId, p_vendedor: ced(cedulaVendedor), p_cantidad: parseInt(cantidad, 10) })
           .then(function (r) { if (r && r.exito) r.mensaje = 'Se desasignaron ' + r.desasignadas.length + ' número(s).'; return r; });
