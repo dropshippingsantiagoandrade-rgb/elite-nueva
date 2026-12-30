@@ -79,14 +79,19 @@
 
   // /dinamicasdiarias/<vendedor>
   function dinamicas() {
-    var r0 = ruta(), pid = r0.p || '', sala = r0.dd || '1';
-    return Promise.all([api().obtenerProyectosPublicos(), api().obtenerConfigPublicaDD(pid, sala), api().obtenerEstadoDD(pid, sala)]).then(function (r) {
-      var proy = (r[0] || []).filter(function (p) { return p.id === pid; })[0];
+    var r0 = ruta(), sala = r0.dd || '1';
+    return api().obtenerProyectosPublicos().then(function (lista) {
+      // El enlace sin proyecto es el del proyecto actual (aquí puede que la web aún no lo haya aprendido).
+      var actuales = lista || [], proy = r0.p ? actuales.filter(function (p) { return p.id === r0.p; })[0]
+        : (actuales.filter(function (p) { return p.actual; })[0] || actuales[0]);
       if (!proy) return T().mensaje('🔍', 'Dinámica no disponible', 'Revisa el enlace.');
-      var cfg = r[1] || {};
+      var pid = proy.id;
+      return Promise.all([api().obtenerConfigPublicaDD(pid, sala), api().obtenerEstadoDD(pid, sala)]).then(function (r) {
+      var cfg = r[0] || {};
       T().pintar('dinamicas', {
         wppAdmin: cfg.wpp || (sala === 'Elite-LO' ? '573117162111' : '573043955700'), salaId: sala, proyectoId: proy.id, proyectoNombre: proy.nombre,
-        estadosJson: JSON.stringify(r[2] || []), motivoDD: cfg.motivo || '', loteriaDD: cfg.loteria || ''
+        estadosJson: JSON.stringify(r[1] || []), motivoDD: cfg.motivo || '', loteriaDD: cfg.loteria || ''
+      });
       });
     }).catch(error);
   }
